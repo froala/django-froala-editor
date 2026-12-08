@@ -1,13 +1,20 @@
-from django.forms import widgets, Media
-from django.utils.safestring import mark_safe
-from django.conf import settings
 import json
+
+from django.conf import settings
+from django.forms import Media, widgets
+from django.urls import NoReverseMatch, reverse
+from django.utils.safestring import mark_safe
+
 from . import PLUGINS, PLUGINS_WITH_CSS, THIRD_PARTY, THIRD_PARTY_WITH_CSS
 
-try:
-    from django.urls import NoReverseMatch, reverse
-except ImportError:
-    from django.core.urlresolvers import reverse, NoReverseMatch
+# Keeps JSON safe inside an inline <script>: no value can close the tag or open a comment.
+_SCRIPT_ESCAPES = {ord('<'): '\\u003C', ord('>'): '\\u003E', ord('&'): '\\u0026'}
+
+CSRF_PLACEHOLDER = '"csrftokenplaceholder"'
+
+
+def to_script_json(value):
+    return json.dumps(value).translate(_SCRIPT_ESCAPES)
 
 
 class FroalaEditor(widgets.Textarea):
@@ -18,34 +25,25 @@ class FroalaEditor(widgets.Textarea):
         self.theme = kwargs.pop('theme', getattr(settings, 'FROALA_EDITOR_THEME', None))
         self.image_upload = kwargs.pop('image_upload', True)
         self.file_upload = kwargs.pop('file_upload', True)
-        self.language = (getattr(settings, 'FROALA_EDITOR_OPTIONS', {})).get('language', '')
-        super(FroalaEditor, self).__init__(*args, **kwargs)
+        self.language = (self.options.get('language')
+                         or getattr(settings, 'FROALA_EDITOR_OPTIONS', {}).get('language', ''))
+        super().__init__(*args, **kwargs)
 
     def get_options(self):
+        default_options = {}
 
-        default_options = {
-            'inlineMode': False,
-        }
+        for kind, enabled in (('image', self.image_upload), ('file', self.file_upload)):
+            try:
+                if not enabled:
+                    raise NoReverseMatch
+                default_options[kind + 'UploadURL'] = reverse('froala_editor_%s_upload' % kind)
+                default_options[kind + 'UploadParams'] = {'csrfmiddlewaretoken': 'csrftokenplaceholder'}
+            except NoReverseMatch:
+                default_options[kind + 'Upload'] = False
 
-        try:
-            image_upload_url = reverse('froala_editor_image_upload')
-            default_options['imageUploadURL'] = image_upload_url
-            default_options.update([('imageUploadParams', {'csrfmiddlewaretoken': 'csrftokenplaceholder'})])
-        except NoReverseMatch:
-            default_options['imageUpload'] = False
-
-        try:
-            file_upload_url = reverse('froala_editor_file_upload')
-            default_options['fileUploadURL'] = file_upload_url
-            default_options.update([('fileUploadParams', {'csrfmiddlewaretoken': 'csrftokenplaceholder'})])
-        except NoReverseMatch:
-            default_options['fileUpload'] = False
-
-        settings_options = getattr(settings, 'FROALA_EDITOR_OPTIONS', {})
-        # options = dict(default_options.items() + settings_options.items() + self.options.items())
-        options = dict(default_options.items()).copy()
-        options.update(settings_options.items())
-        options.update(self.options.items())
+        options = dict(default_options)
+        options.update(getattr(settings, 'FROALA_EDITOR_OPTIONS', {}))
+        options.update(self.options)
 
         if hasattr(settings, 'SCAYT_CUSTOMER_ID'):
             options['scaytCustomerId'] = settings.SCAYT_CUSTOMER_ID
@@ -53,26 +51,25 @@ class FroalaEditor(widgets.Textarea):
         if self.theme:
             options['theme'] = self.theme
 
-        json_options = json.dumps(options)
+        cookie_name = to_script_json(getattr(settings, 'CSRF_COOKIE_NAME', 'csrftoken'))
         if getattr(settings, 'FROALA_JS_COOKIE', False):
-            json_options = json_options.replace('"csrftokenplaceholder"', 'Cookies.get("csrftoken")')
+            csrf_js = 'Cookies.get(%s)' % cookie_name
         else:
-            json_options = json_options.replace('"csrftokenplaceholder"', 'getCookie("csrftoken")')
-        return json_options
+            csrf_js = 'getCookie(%s)' % cookie_name
+        return to_script_json(options).replace(CSRF_PLACEHOLDER, csrf_js)
 
     def render(self, name, value, attrs=None, renderer=None):
-        html = super(FroalaEditor, self).render(name, value, attrs)
-        el_id = self.build_attrs(attrs).get('id')
+        html = super().render(name, value, attrs, renderer)
+        el_id = self.build_attrs(self.attrs, attrs).get('id')
         html += self.trigger_froala(el_id, self.get_options())
-        return mark_safe(html)
+        # The textarea is escaped by Django and every value in the script by to_script_json.
+        return mark_safe(html)  # nosec
 
     def trigger_froala(self, el_id, options):
-
-        str = """
+        return """
         <script>
-            new FroalaEditor('#%s',%s)
-        </script>""" % (el_id, options)
-        return str
+            new FroalaEditor(%s, %s)
+        </script>""" % (to_script_json('#%s' % el_id), options)
 
     def _media(self):
         css = {

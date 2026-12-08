@@ -2,3 +2,5 @@ include *.txt
 include README.md
 recursive-include docs *.txt
 recursive-include froala_editor/static *
+include runtests.py
+recursive-include tests *.py

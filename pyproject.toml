@@ -1,3 +1,44 @@
 [build-system]
-requires = ["setuptools>=42", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "django-froala-editor"
+# The version stays in setup.py: the sync-version and auto-release workflows read and rewrite it there.
+dynamic = ["version"]
+description = "django-froala-editor package helps integrate Froala WYSIWYG HTML editor with Django."
+readme = {file = "README.rst", content-type = "text/x-rst"}
+requires-python = ">=3.12"
+license = "BSD-3-Clause"
+authors = [{name = "Dipesh Acharya", email = "dipesh@awecode.com"}]
+maintainers = [{name = "Froala Labs"}]
+keywords = ["froala", "django", "admin", "wysiwyg", "editor", "text", "html", "rich", "web"]
+dependencies = ["Django>=6.1,<6.2"]
+classifiers = [
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 6.1",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+]
+
+[project.optional-dependencies]
+sanitize = ["nh3>=0.2.14"]
+
+[project.urls]
+Homepage = "https://github.com/froala/django-froala-editor"
+Documentation = "https://froala.com/wysiwyg-editor/docs/"
+
+[tool.setuptools]
+packages = ["froala_editor"]
+include-package-data = true
+zip-safe = false
