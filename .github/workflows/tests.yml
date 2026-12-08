@@ -1,0 +1,87 @@
+name: Tests – django
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}, Django ${{ matrix.django }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14", "3.15"]
+        django: ["latest 6.1.x"]
+        include:
+          # The lowest Django the package allows, on the lowest Python it allows.
+          - python: "3.12"
+            django: "6.1.0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          if [ "${{ matrix.django }}" = "6.1.0" ]; then
+            python -m pip install "Django==6.1"
+          fi
+          python -m pip install -e ".[sanitize]"
+          python -m pip check
+          python -c "import django, sys; print('Python', sys.version.split()[0], 'Django', django.get_version())"
+
+      - name: Run tests
+        run: python -W error::SyntaxWarning runtests.py
+
+      - name: Django system checks
+        run: DJANGO_SETTINGS_MODULE=tests.settings python -m django check
+
+  package:
+    name: Build and check the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+
+      - name: Build
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          twine check --strict dist/*
+
+      - name: Check the wheel
+        run: |
+          wheel=$(ls dist/*.whl)
+          # Listed once: `unzip | grep -q` can fail under the runner's pipefail when grep exits early.
+          listing=$(unzip -l "$wheel")
+          # The editor build ships inside the wheel; a packaging change that drops it breaks every install.
+          grep -q "froala_editor/static/froala_editor/js/froala_editor.min.js" <<< "$listing"
+          grep -q "froala_editor/static/froala_editor/css/froala_editor.min.css" <<< "$listing"
+          if grep -qE " tests/| runtests.py" <<< "$listing"; then
+            echo "tests/ or runtests.py ended up in the wheel" >&2
+            exit 1
+          fi
+          python -m venv /tmp/wheel-env
+          /tmp/wheel-env/bin/pip install "$wheel"
+          /tmp/wheel-env/bin/python -c "import froala_editor.fields, froala_editor.views, froala_editor.widgets"
