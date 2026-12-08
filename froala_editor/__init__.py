@@ -15,5 +15,5 @@ THIRD_PARTY = (
 )
 
 THIRD_PARTY_WITH_CSS = (
-    'spell_checker'
+    'spell_checker',
 )
