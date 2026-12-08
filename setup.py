@@ -3,5 +3,5 @@
 from setuptools import setup
 
 setup(
-    version='5.6.0',
+    version='6.0.0',
 )

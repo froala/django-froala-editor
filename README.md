@@ -6,7 +6,7 @@
 
 | django-froala-editor | Django | Python |
 |---|---|---|
-| 6.x (this branch) | 6.1 | 3.12, 3.13, 3.14, 3.15 |
+| 6.0.0 and later | 6.1 | 3.12, 3.13, 3.14, 3.15 |
 | 5.6.0 and earlier | not declared | not declared |
 
 ## Getting started
