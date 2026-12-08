@@ -198,7 +198,7 @@ If set to True, it assumes [js-cookie](https://github.com/js-cookie/js-cookie) i
 
 ## Upgrading to 6.x
 
-- Django 6.1 and Python 3.12 or newer are required.
+- Django 6.1 (6.1.x only; installing it with Django 6.2 or later is refused until a release supports it) and Python 3.12 or newer are required.
 - **Uploads need a logged-in user.** Set `FROALA_UPLOAD_PERMISSION = 'public'` to keep anonymous uploads.
 - Uploads are limited to 10 MB, images must really be JPEG, PNG, GIF or WebP, and SVG, HTML and script files are refused. See [Uploads](#uploads) to change the lists.
 - Uploaded names get a random prefix, and the file upload link is now absolute, like the image one.

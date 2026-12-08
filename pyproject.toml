@@ -13,7 +13,7 @@ license = "BSD-3-Clause"
 authors = [{name = "Dipesh Acharya", email = "dipesh@awecode.com"}]
 maintainers = [{name = "Froala Labs"}]
 keywords = ["froala", "django", "admin", "wysiwyg", "editor", "text", "html", "rich", "web"]
-dependencies = ["Django>=6.1"]
+dependencies = ["Django>=6.1,<6.2"]
 classifiers = [
     "Environment :: Web Environment",
     "Framework :: Django",
