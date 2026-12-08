@@ -226,7 +226,7 @@ twine upload dist/*
 
 ## License
 
-This package is available under BSD License. However, in order to use Froala WYSIWYG HTML Editor plugin you should purchase a license for it.
+This package is available under the BSD 3-Clause License. However, in order to use Froala WYSIWYG HTML Editor plugin you should purchase a license for it.
 
 See [https://froala.com/wysiwyg-editor/pricing](https://froala.com/wysiwyg-editor/pricing) for licensing the Froala Editor.
 
